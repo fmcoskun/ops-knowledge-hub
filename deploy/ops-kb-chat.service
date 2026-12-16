@@ -1,0 +1,10 @@
+[Unit]
+Description=ops-knowledge-hub chat page (127.0.0.1 only; reach it through an SSH tunnel)
+After=network-online.target
+[Service]
+WorkingDirectory=%h/ops-knowledge-hub
+ExecStart=%h/ops-knowledge-hub/.venv/bin/python -m ui.chat
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=default.target

@@ -1,0 +1,22 @@
+# n8n + Ollama. Postgres, Auth and Studio come from `supabase start`.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    restart: unless-stopped
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: ${TZ:-Europe/Istanbul}
+      TZ: ${TZ:-Europe/Istanbul}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    extra_hosts: ["host.docker.internal:host-gateway"]   # reach the ingest API on the host
+    volumes: ["n8n_data:/home/node/.n8n"]
+
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    restart: unless-stopped
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama_data:/root/.ollama"]
+
+volumes:
+  n8n_data:
+  ollama_data:

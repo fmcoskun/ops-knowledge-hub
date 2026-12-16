@@ -1,0 +1,223 @@
+{
+  "name": "Gmail ingest",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "q": "label:kb-ingest"
+        }
+      },
+      "id": "new-labelled-mail",
+      "name": "New labelled mail",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Label a message `kb-ingest` plus one label kb/<department>/<sensitivity>.\n// A message without a valid classification is refused, not guessed.\nconst names = ($json.labels ?? []).map(l => l.name);\nconst match = names.map(n => n.match(/^kb\\/(sales|claims|mgmt)\\/(public|internal|confidential)$/)).filter(Boolean);\nif (match.length !== 1) {\n  throw new Error(`Message ${$json.id}: needs exactly one kb/<department>/<sensitivity> label, found ${match.length}`);\n}\nreturn { json: { id: $json.id, department: match[0][1], sensitivity: match[0][2] } };\n"
+      },
+      "id": "classify-by-label",
+      "name": "Classify by label",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://gmail.googleapis.com/gmail/v1/users/me/messages/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "raw"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-raw-message",
+      "name": "Fetch raw message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = Buffer.from($json.raw, 'base64url');\nreturn {\n  json: $('Classify by label').item.json,\n  binary: { data: await this.helpers.prepareBinaryData(raw, 'message.eml', 'message/rfc822') },\n};\n"
+      },
+      "id": "raw-to-file",
+      "name": "Raw to file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8088/ingest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "source",
+              "value": "gmail"
+            },
+            {
+              "name": "source_id",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "name": "filename",
+              "value": "message.eml"
+            },
+            {
+              "name": "department",
+              "value": "={{ $json.department }}"
+            },
+            {
+              "name": "sensitivity",
+              "value": "={{ $json.sensitivity }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "send-to-ingest-api",
+      "name": "Send to ingest API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Ingest failed: {{ JSON.stringify($json.error ?? $json).slice(0, 500) }}"
+      },
+      "id": "report-failed-items",
+      "name": "Report failed items",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "New labelled mail": {
+      "main": [
+        [
+          {
+            "node": "Classify by label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify by label": {
+      "main": [
+        [
+          {
+            "node": "Fetch raw message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failed items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch raw message": {
+      "main": [
+        [
+          {
+            "node": "Raw to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Raw to file": {
+      "main": [
+        [
+          {
+            "node": "Send to ingest API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to ingest API": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Report failed items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

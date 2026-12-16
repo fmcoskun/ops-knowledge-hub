@@ -1,0 +1,34 @@
+project_id = "ops-knowledge-hub"
+
+[api]
+enabled = true
+port = 54321
+# Only `public` is reachable over REST. The sales / claims / mgmt view schemas
+# are for the SQL tool and must never be listed here.
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 200
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+jwt_expiry = 3600
+# Agent users are created with the admin API only (python -m agents.auth --bootstrap).
+enable_signup = false
+
+[auth.email]
+# Keeps e-mail *sign-in* enabled; self-registration is already off above.
+enabled = true
+enable_confirmations = false

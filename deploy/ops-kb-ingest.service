@@ -1,0 +1,9 @@
+[Unit]
+Description=ops-knowledge-hub ingest API (reachable from Docker containers only)
+[Service]
+WorkingDirectory=%h/ops-knowledge-hub
+ExecStart=%h/ops-knowledge-hub/.venv/bin/uvicorn ingest.api:app --host 172.17.0.1 --port 8088
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=default.target

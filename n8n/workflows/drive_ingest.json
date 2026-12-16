@@ -1,0 +1,282 @@
+{
+  "name": "Drive ingest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "every-5-minutes",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 2 * * *"
+            }
+          ]
+        }
+      },
+      "id": "nightly-full-scan",
+      "name": "Nightly full scan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Put the Drive id of each /KnowledgeBase/<department>/<sensitivity>/ folder here\n// (the last part of the folder's URL). Folders without an id are skipped.\n// Department and sensitivity come from this table only, never from file contents.\nconst FOLDERS = [\n  { department: 'sales', sensitivity: 'public', id: '' },\n  { department: 'sales', sensitivity: 'internal', id: '' },\n  { department: 'sales', sensitivity: 'confidential', id: '' },\n  { department: 'claims', sensitivity: 'public', id: '' },\n  { department: 'claims', sensitivity: 'internal', id: '' },\n  { department: 'claims', sensitivity: 'confidential', id: '' },\n  { department: 'mgmt', sensitivity: 'public', id: '' },\n  { department: 'mgmt', sensitivity: 'internal', id: '' },\n  { department: 'mgmt', sensitivity: 'confidential', id: '' },\n];\n\n// The 5-minute run looks back one hour; ingest skips what it already has. The\n// nightly run looks at everything, because moving a file to another folder does\n// not change its modifiedTime, and n8n may have been offline.\nconst since = $('Nightly full scan').isExecuted ? new Date(0) : new Date(Date.now() - 3600 * 1000);\nconst types = ['application/pdf', 'application/vnd.google-apps.document', 'text/plain',\n  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];\n\nreturn FOLDERS.filter(f => f.id).map(f => ({ json: { ...f,\n  q: `'${f.id}' in parents and trashed = false and modifiedTime > '${since.toISOString()}' and (` +\n     types.map(t => `mimeType = '${t}'`).join(' or ') + ')',\n} }));\n"
+      },
+      "id": "folders",
+      "name": "Folders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "list-files",
+      "name": "List files",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "files",
+        "options": {}
+      },
+      "id": "one-item-per-file",
+      "name": "One item per file",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}{{ $json.mimeType === 'application/vnd.google-apps.document' ? '/export?mimeType=application/pdf' : '?alt=media' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download",
+      "name": "Download",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8088/ingest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "source",
+              "value": "drive"
+            },
+            {
+              "name": "source_id",
+              "value": "={{ $('One item per file').item.json.id }}"
+            },
+            {
+              "name": "filename",
+              "value": "={{ $('One item per file').item.json.name + ($('One item per file').item.json.mimeType === 'application/vnd.google-apps.document' ? '.pdf' : '') }}"
+            },
+            {
+              "name": "department",
+              "value": "={{ $('Folders').item.json.department }}"
+            },
+            {
+              "name": "sensitivity",
+              "value": "={{ $('Folders').item.json.sensitivity }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "send-to-ingest-api",
+      "name": "Send to ingest API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Ingest failed: {{ JSON.stringify($json.error ?? $json).slice(0, 500) }}"
+      },
+      "id": "report-failed-items",
+      "name": "Report failed items",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folders": {
+      "main": [
+        [
+          {
+            "node": "List files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List files": {
+      "main": [
+        [
+          {
+            "node": "One item per file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per file": {
+      "main": [
+        [
+          {
+            "node": "Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download": {
+      "main": [
+        [
+          {
+            "node": "Send to ingest API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nightly full scan": {
+      "main": [
+        [
+          {
+            "node": "Folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to ingest API": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Report failed items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

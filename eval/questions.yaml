@@ -1,0 +1,38 @@
+# expected_docs: file names; a hit on any of them counts. `reference` is for human review of agent answers.
+- { id: q001, agent: sales, question: "How long is the material warranty on a windshield?", expected_docs: [warranty-policy.pdf], reference: "24 months from the fitting date." }
+- { id: q002, agent: sales, question: "Is a stone chip covered by our guarantee?", expected_docs: [warranty-policy.pdf], reference: "No, impact damage is excluded." }
+- { id: q003, agent: sales, question: "When may the customer go through a car wash after new glass was fitted?", expected_docs: [after-fitting-care.pdf, cam-degisim-talimati.pdf], reference: "After 48 hours." }
+- { id: q004, agent: sales, question: "What is the safe drive-away time below 10 °C?", expected_docs: [after-fitting-care.pdf, windshield-fitting-sop.pdf, cam-degisim-talimati.pdf], reference: "120 minutes." }
+- { id: q005, agent: sales, question: "How far from a branch do mobile teams travel?", expected_docs: [service-channels.pdf], reference: "Up to 40 km." }
+- { id: q006, agent: sales, question: "Which dimensions should the urethane bead have?", expected_docs: [windshield-fitting-sop.pdf, cam-degisim-talimati.pdf], reference: "Triangular, 12 mm high and 8 mm wide." }
+- { id: q007, agent: sales, question: "How quickly must the glass be set after starting the bead?", expected_docs: [windshield-fitting-sop.pdf, cam-degisim-talimati.pdf], reference: "Within 8 minutes." }
+- { id: q008, agent: sales, question: "Do we calibrate the camera if no warning light is on?", expected_docs: [adas-calibration-procedure.pdf], reference: "Yes, always after replacement." }
+- { id: q009, agent: sales, question: "What speed is needed for dynamic calibration?", expected_docs: [adas-calibration-procedure.pdf], reference: "60 to 90 km/h for 20 to 30 minutes." }
+- { id: q010, agent: sales, question: "Can we fit glass at the customer's home when it rains?", expected_docs: [mobile-service-sop.pdf], reference: "Only in a closed garage or the service tent." }
+- { id: q011, agent: sales, question: "What happens if the customer is not at the address?", expected_docs: [mobile-service-sop.pdf], reference: "Wait 20 minutes, call twice, mark as no-show." }
+- { id: q012, agent: sales, question: "How much do we charge for static calibration?", expected_docs: [price-list-notes-2026.pdf], reference: "1,450 TL." }
+- { id: q013, agent: sales, question: "For how many days is a quotation valid?", expected_docs: [price-list-notes-2026.pdf], reference: "10 days." }
+- { id: q014, agent: sales, question: "Who must approve a 15 percent discount?", expected_docs: [discount-policy.pdf], reference: "The sales manager." }
+- { id: q015, agent: sales, question: "Which fixed discount do large fleets get?", expected_docs: [discount-policy.pdf], reference: "12 percent with more than 25 vehicles." }
+- { id: q016, agent: sales, question: "At what angle are windshields stored?", expected_docs: [stock-and-reorder-procedure.pdf], reference: "5 to 7 degrees, upright." }
+- { id: q017, agent: claims, question: "What is the deadline for sending photos to the insurer after fitting?", expected_docs: [claims-procedure-v3.pdf, hasar-dosyasi-kontrol-listesi.pdf], reference: "Within 3 working days of fitting." }
+- { id: q018, agent: sales, question: "How soon must breakage be reported to the supplier?", expected_docs: [returns-and-damaged-glass.pdf], reference: "Within 48 hours." }
+- { id: q019, agent: sales, question: "Is there a restocking fee for returned glass?", expected_docs: [returns-and-damaged-glass.pdf], reference: "Yes, 10 percent." }
+- { id: q020, agent: sales, question: "Which documents are needed to open a fleet account?", expected_docs: [fleet-customer-onboarding.pdf], reference: "Framework agreement, tax certificate, vehicle list." }
+- { id: q021, agent: sales, question: "Yeni cam takılan araç ne zaman yola çıkabilir?", expected_docs: [cam-degisim-talimati.pdf, after-fitting-care.pdf, windshield-fitting-sop.pdf], reference: "20 °C'de 60 dakika, 10 °C altında 120 dakika sonra." }
+- { id: q022, agent: claims, question: "What must a customer bring to open a glass claim?", expected_docs: [claims-customer-guide.pdf, claims-procedure-v3.pdf], reference: "Registration, policy, driver's licence, accident report if another vehicle was involved." }
+- { id: q023, agent: claims, question: "What does our procedure say about the 30-day limit?", expected_docs: [claims-procedure-v3.pdf], reference: "Insurer must decide within 30 days of the last document; reminder on day 20, escalation on day 30." }
+- { id: q024, agent: claims, question: "What do we do when the assessment is below the invoice amount?", expected_docs: [claims-procedure-v3.pdf], reference: "Up to 5 percent: write off. More: objection within 7 working days." }
+- { id: q025, agent: claims, question: "What resolution do damage photographs need?", expected_docs: [claims-photo-standard.pdf], reference: "At least 1920 by 1080." }
+- { id: q026, agent: claims, question: "Which insurer needs pre-approval for every claim?", expected_docs: [insurer-contact-matrix.pdf], reference: "Insurer C." }
+- { id: q027, agent: claims, question: "Does Insurer E pay for sunroof glass?", expected_docs: [insurer-contact-matrix.pdf], reference: "Not in its standard policy." }
+- { id: q028, agent: claims, question: "How long do we have to appeal a rejection?", expected_docs: [rejection-and-appeal.pdf, hasar-dosyasi-kontrol-listesi.pdf], reference: "15 working days." }
+- { id: q029, agent: claims, question: "Hırsızlık durumunda hangi belge gerekir?", expected_docs: [hasar-dosyasi-kontrol-listesi.pdf], reference: "Polis raporu." }
+- { id: q030, agent: claims, question: "What did the insurer write about CLM-2025-00134?", expected_docs: [insurer-100.eml], reference: "The amount was transferred and the file closed." }
+- { id: q031, agent: sales, question: "What is the status of PO-7012?", expected_docs: [supplier-013.eml], reference: "See the supplier e-mail about PO-7012." }
+- { id: q032, agent: mgmt, question: "What price reduction do we want from our glass suppliers?", expected_docs: [supplier-negotiation-notes-2026.pdf], reference: "6 percent on windshields, 90-day terms." }
+- { id: q033, agent: mgmt, question: "What is the gross margin target for wipers?", expected_docs: [margin-targets-2026.pdf], reference: "45 percent." }
+- { id: q034, agent: mgmt, question: "How long does a written warning stay on file?", expected_docs: [disciplinary-procedure.pdf], reference: "12 months." }
+- { id: q035, agent: mgmt, question: "When is the claims report due each month?", expected_docs: [reporting-calendar.pdf], reference: "On the 5th working day." }
+- { id: q036, agent: mgmt, question: "How often are salaries reviewed?", expected_docs: [salary-review-guidelines.pdf], reference: "Once a year, in January." }
+- { id: q037, agent: mgmt, question: "Which signs point to a fraudulent glass claim?", expected_docs: [claims-fraud-indicators.pdf], reference: "More than two claims in 12 months, very new policy, photographs older than the accident." }
