@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # pgserver (embedded Postgres) has wheels for 3.11 and 3.12
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Unit and integration tests
+        run: python -m pytest
+      - name: Ingest, retrieval and permission-leak tests (embedded Postgres)
+        run: python -m eval.run_eval --embedded

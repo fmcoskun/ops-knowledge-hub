@@ -1,5 +1,7 @@
 # ops-knowledge-hub
 
+[![tests](https://github.com/fmcoskun/ops-knowledge-hub/actions/workflows/tests.yml/badge.svg)](https://github.com/fmcoskun/ops-knowledge-hub/actions/workflows/tests.yml)
+
 **A secure, multi-agent company knowledge base built on Supabase (Postgres + pgvector), n8n and Claude or Gemini.**
 
 Departmental AI agents answer questions over one central store of company data, and each agent can only see what its department is cleared for. Structured records (orders, products, suppliers) are queried with read-only SQL. Unstructured content (PDF procedures, policies, e-mails) is retrieved with hybrid search (Postgres full-text + vector similarity, fused with Reciprocal Rank Fusion). Every answer cites its sources.
