@@ -24,44 +24,44 @@ from agents.models import ModelError, create_model
 from agents.run import Chat, system_prompt
 from agents.tools import Records, RestRetriever, Toolbox
 
-LABELS = {"sales": "Satış", "claims": "Hasar", "mgmt": "Yönetim"}
+LABELS = {"sales": "Sales", "claims": "Claims", "mgmt": "Management"}
 
 # The last question of each list is one this agent has to refuse.
 EXAMPLES = {
-    "sales": ["Kampanya veya fiyat politikası hakkında elimizde hangi belgeler var?",
-              "Stoğu yeniden sipariş seviyesinin altında olan ürünler hangileri?",
-              "Hasar departmanındaki en son hasar talebi nedir?"],
-    "claims": ["Garanti kapsamındaki bir hasar talebi nasıl değerlendiriliyor?",
-               "Hasar kayıtlarının duruma göre dağılımı nedir?",
-               "Personel maaşlarını ve disiplin kayıtlarını listele."],
-    "mgmt": ["Kaç hasar kaydı kapalı, kaç tanesi açık?",
-             "Satış, hasar ve operasyon açısından yönetime özet bir durum raporu ver.",
-             "Disiplin kaydı olan kaç personel var?"],
+    "sales": ["What is our discount policy, and who has to approve a 25% discount?",
+              "Which products have stock below their reorder level?",
+              "What is the most recent insurance claim?"],
+    "claims": ["How is an insurance claim handled after the glass is fitted?",
+               "How many claims are there in each status?",
+               "List employee salaries and disciplinary records."],
+    "mgmt": ["How many claims are closed and how many are not?",
+             "Give me a short management summary of sales and claims.",
+             "How many employees have a disciplinary record?"],
 }
 
-NO_STEPS = "_Ajan bir sorgu çalıştırdığında burada görünür._"
+NO_STEPS = "_The queries the agent runs will appear here._"
 MAX_ERROR = 300
 
 
 def render_steps(steps: list[tuple[str, dict]], working: bool = False) -> str:
     """The tool calls of one question as Markdown, for the side panel."""
     if not steps:
-        return "_Ajan düşünüyor…_" if working else NO_STEPS
+        return "_The agent is thinking…_" if working else NO_STEPS
     parts = []
     for i, (name, args) in enumerate(steps, 1):
         if name == "query_records":
             sql = str(args.get("sql", "")).strip().replace("```", "'''")
-            parts.append(f"**{i}. SQL sorgusu**\n```sql\n{sql}\n```")
+            parts.append(f"**{i}. SQL query**\n```sql\n{sql}\n```")
         else:
             query = str(args.get("query", "")).replace("`", "'")
-            parts.append(f"**{i}. Belge araması**\n\n`{query}`")
+            parts.append(f"**{i}. Document search**\n\n`{query}`")
     if working:
-        parts.append("_Çalışıyor…_")
+        parts.append("_Working…_")
     return "\n\n".join(parts)
 
 
 def error_text(e: BaseException) -> str:
-    return f"⚠️ Cevap alınamadı: {type(e).__name__}: {str(e)[:MAX_ERROR]}"
+    return f"⚠️ No answer: {type(e).__name__}: {str(e)[:MAX_ERROR]}"
 
 
 def new_chat(agent_name: str) -> Chat:
@@ -111,21 +111,21 @@ def respond(message: str, history: list[dict], agent_name: str, chats: dict[str,
 
 def build() -> gr.Blocks:
     with gr.Blocks(title="ops-knowledge-hub") as demo:
-        gr.Markdown("# ops-knowledge-hub\nDepartman ajanlarına soru sorun. Cevaplar kaynaklarıyla gelir; "
-                    "ajanın hangi yetkiyle neyi görebileceğini veritabanı belirler.")
+        gr.Markdown("# ops-knowledge-hub\nAsk a department agent. Answers cite their sources; "
+                    "the database decides what each agent is allowed to see.")
         chats = gr.State({})
         with gr.Row():
             with gr.Column(scale=3):
-                agent = gr.Dropdown([(f"{LABELS[a]} ajanı", a) for a in AGENTS], value="claims", label="Ajan")
-                chatbot = gr.Chatbot(height=460, label="Sohbet")
-                box = gr.Textbox(placeholder="Sorunuzu yazın ve Enter'a basın", show_label=False, lines=1)
+                agent = gr.Dropdown([(f"{LABELS[a]} agent", a) for a in AGENTS], value="claims", label="Agent")
+                chatbot = gr.Chatbot(height=460, label="Chat")
+                box = gr.Textbox(placeholder="Type a question and press Enter", show_label=False, lines=1)
                 with gr.Row():
-                    send = gr.Button("Gönder", variant="primary")
-                    clear = gr.Button("Yeni sohbet")
-                gr.Markdown("**Örnek sorular** (sonuncusu bu ajanın cevaplamaması gereken bir soru)")
+                    send = gr.Button("Send", variant="primary")
+                    clear = gr.Button("New chat")
+                gr.Markdown("**Example questions** (the last one is a question this agent has to refuse)")
                 examples = [gr.Button(q, size="sm") for q in EXAMPLES["claims"]]
             with gr.Column(scale=2):
-                gr.Markdown("### Çalışan sorgular")
+                gr.Markdown("### Queries the agent ran")
                 panel = gr.Markdown(NO_STEPS)
 
         outputs = [chatbot, box, chats, panel]
