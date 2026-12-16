@@ -4,6 +4,8 @@
 
 **A secure, multi-agent company knowledge base built on Supabase (Postgres + pgvector), n8n and Claude or Gemini.**
 
+![The same question asked to two agents: the sales agent has no access, the management agent answers](docs/demo.gif)
+
 Departmental AI agents answer questions over one central store of company data, and each agent can only see what its department is cleared for. Structured records (orders, products, suppliers) are queried with read-only SQL. Unstructured content (PDF procedures, policies, e-mails) is retrieved with hybrid search (Postgres full-text + vector similarity, fused with Reciprocal Rank Fusion). Every answer cites its sources.
 
 > ⚠️ **All data in this repository is synthetic.** No real customer, company, insurance or personal data is used. See [Data](#data).
